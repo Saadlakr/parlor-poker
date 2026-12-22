@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlor · Poker night with friends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e120e;
+    --surface:#141a14;
+    --surface-2:#1a211a;
+    --line:rgba(236,231,219,.08);
+    --line-2:rgba(236,231,219,.14);
+    --text:#ece7db;
+    --text-2:#a6a89b;
+    --text-3:#6f7568;
+    --brass:#c9a86b;
+    --brass-dim:rgba(201,168,107,.45);
+    --red:#a8432d;
+    --err:#c9684f;
+    --felt-hi:#1c4a33;
+    --felt:#163826;
+    --felt-lo:#0f291c;
+    --r-sm:5px; --r-md:8px; --r-lg:10px; --r-xl:12px;
+    --ease:cubic-bezier(.2,.7,.3,1);
+    --font-ui:'Instrument Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+    --font-display:'Fraunces',Georgia,'Times New Roman',serif;
+    --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{ box-sizing:border-box; }
+  [hidden]{ display:none !important; }
+  html,body{ height:100%; }
+  body{
+    margin:0; overflow:hidden; background:var(--bg); color:var(--text);
+    font-family:var(--font-ui); font-size:14px;
+    -webkit-font-smoothing:antialiased; user-select:none;
+  }
+  button, input{ font:inherit; }
+  svg{ display:block; }
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    position:fixed; inset:0 0 auto 0; z-index:30;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 24px; pointer-events:none;
+  }
+  #topbar > *{ pointer-events:auto; }
+  .brand{
+    font-family:var(--font-display); font-size:16px; font-weight:500;
+    letter-spacing:.01em; color:var(--text);
+  }
+  .brand span{ font-family:var(--font-ui); font-size:11px; color:var(--text-3); margin-left:8px; letter-spacing:.04em; }
+  .room{
+    display:flex; align-items:center; gap:4px; height:36px;
+    padding:0 4px 0 12px; border:1px solid var(--line); border-radius:var(--r-md);
+    background:rgba(236,231,219,.03);
+  }
+  .room .code{ font-family:var(--font-mono); font-size:13px; letter-spacing:.18em; color:var(--text); }
+  .icon-btn{
+    width:34px; height:34px; display:grid; place-items:center;
+    border-radius:var(--r-md); border:1px solid transparent; background:transparent;
+    color:var(--text-2); cursor:pointer;
+    transition: color .15s, background-color .15s;
+  }
+  .icon-btn:hover{ color:var(--text); background:rgba(236,231,219,.06); }
+  .icon-btn svg{ width:17px; height:17px; }
+  .icon-btn.off{ color:var(--text-3); }
+  .icon-btn .wave{ transition:opacity .15s; }
+  .icon-btn .mute-x{ opacity:0; transition:opacity .15s; }
+  .icon-btn.off .wave{ opacity:0; }
+  .icon-btn.off .mute-x{ opacity:1; }
+
+  /* ---------- home ---------- */
+  #home{ min-height:100dvh; display:grid; place-items:center; padding:104px 32px 48px; }
+  .home-grid{
+    width:min(1060px,100%); display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,.8fr); gap:64px; align-items:center;
+  }
+  .eyebrow{ font-size:12px; color:var(--text-3); margin:0 0 16px; }
+  h1{
+    font-family:var(--font-display); font-weight:500;
+    font-size:clamp(34px,5.4vw,56px); line-height:1.04; letter-spacing:-.015em;
+    margin:0 0 20px;
+  }
+  .lede{ color:var(--text-2); font-size:15px; line-height:1.6; margin:0 0 32px; max-width:38ch; }
+  .field{ display:block; margin-bottom:16px; }
+  .field span{ display:block; font-size:12px; color:var(--text-2); margin-bottom:8px; }
+  input[type=text]{
+    width:100%; height:44px; padding:0 14px; border-radius:var(--r-md);
+    background:var(--surface); border:1px solid var(--line); color:var(--text);
+    outline:none; transition:border-color .15s, box-shadow .15s, background-color .15s;
+  }
+  input[type=text]::placeholder{ color:var(--text-3); }
+  input[type=text]:focus{
+    border-color:var(--brass-dim); box-shadow:0 0 0 3px rgba(201,168,107,.12);
+    background:var(--surface-2);
+  }
+  .btn{
+    height:44px; padding:0 18px; border-radius:var(--r-md);
+    border:1px solid var(--line-2); background:transparent; color:var(--text);
+    font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
+    transition: background-color .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .btn:hover{ background:rgba(236,231,219,.05); }
+  .btn:active{ transform:scale(.985); }
+  .btn.primary{ background:var(--text); border-color:var(--text); color:#141713; font-weight:600; }
+  .btn.primary:hover{ background:#fff; border-color:#fff; }
+  .btn.primary:disabled{ opacity:.35; cursor:default; transform:none; }
+  .btn.wide{ width:100%; }
+  .hr{ height:1px; background:var(--line); margin:24px 0; }
+  .form-label{ font-size:12px; color:var(--text-2); margin:0 0 8px; }
+  .join-row{ display:flex; gap:8px; }
+  .code-input{ flex:1; font-family:var(--font-mono); letter-spacing:.28em; text-transform:uppercase; font-weight:500; text-align:center; }
+  .err{ min-height:18px; font-size:12px; color:var(--err); margin:12px 0 0; }
+  .foot{ margin-top:32px; font-size:11px; color:var(--text-3); line-height:1.6; }
+
+  /* home vignette */
+  .home-visual{ position:relative; display:grid; place-items:center; }
+  .vignette{ position:relative; width:min(380px,100%); aspect-ratio:1/1.05; }
+  .vignette::before{
+    content:''; position:absolute; inset:12% -4% 18% -4%; border-radius:50%;
+    background:radial-gradient(ellipse at 50% 32%, var(--felt-hi), var(--felt) 62%, var(--felt-lo));
+    box-shadow: inset 0 0 0 1px rgba(236,231,219,.06), inset 0 -30px 60px rgba(0,0,0,.35), 0 30px 60px rgba(0,0,0,.35);
+  }
+  .vignette::after{
+    content:''; position:absolute; inset:14% -2% 20% -2%; border-radius:50%;
+    border:1px dashed rgba(236,231,219,.09); pointer-events:none;
+  }
+  .fan{
+    position:absolute; left:50%; top:44%; transform:translate(-50%,-50%);
+    display:flex; align-items:flex-end; z-index:2;
+  }
+  .fan .card{ margin-left:-26px; transform-origin:50% 100%; }
+  .fan .card:first-child{ margin-left:0; }
+  .fan .card:nth-child(1){ transform:rotate(-11deg) translateY(10px); }
+  .fan .card:nth-child(2){ transform:rotate(-1deg); z-index:2; }
+  .fan .card:nth-child(3){ transform:rotate(10deg) translateY(8px); }
+  .chips{ position:absolute; right:14%; bottom:10%; z-index:3; }
+  .chips i{
+    display:block; width:46px; height:46px; border-radius:50%;
+    background:repeating-conic-gradient(#a8432d 0 22deg, #ece3cd 22deg 44deg);
+    box-shadow: inset 0 0 0 7px #a8432d, inset 0 0 0 8px rgba(0,0,0,.2), 0 5px 0 rgba(0,0,0,.28);
+    margin-top:-30px;
+  }
+  .chips i:nth-child(2){
+    background:repeating-conic-gradient(#2f5b43 0 22deg, #ece3cd 22deg 44deg);
+    box-shadow: inset 0 0 0 7px #2f5b43, inset 0 0 0 8px rgba(0,0,0,.2), 0 5px 0 rgba(0,0,0,.28);
+    transform:translateX(16px);
+  }
+  .chips i:nth-child(3){
+    background:repeating-conic-gradient(#c9a86b 0 22deg, #ece3cd 22deg 44deg);
+    box-shadow: inset 0 0 0 7px #c9a86b, inset 0 0 0 8px rgba(0,0,0,.2), 0 5px 0 rgba(0,0,0,.28);
+    transform:translateX(4px);
+  }
+
+  /* ---------- room ---------- */
+  #room{ height:100dvh; display:flex; flex-direction:column; padding:84px 16px 12px; }
+  .table-wrap{ flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .felt{
+    position:relative; flex:1; min-height:0; width:min(1000px,100%); margin:0 auto;
+    border-radius:50%;
+    background:
+      radial-gradient(ellipse at 50% 36%, rgba(236,231,219,.05), transparent 58%),
+      radial-gradient(ellipse at 50% 50%, var(--felt-hi), var(--felt) 56%, var(--felt-lo) 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(236,231,219,.07),
+      inset 0 30px 90px rgba(0,0,0,.45),
+      0 24px 60px rgba(0,0,0,.4);
+  }
+  .felt::after{
+    content:''; position:absolute; inset:16px; border-radius:inherit;
+    border:1px dashed rgba(236,231,219,.08); pointer-events:none;
+  }
+
+  /* seats */
+  #seats{ position:absolute; inset:0; }
+  .seat{
+    position:absolute; transform:translate(-50%,-50%);
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    width:128px; z-index:5;
+  }
+  .hole{ display:flex; gap:3px; align-items:flex-end; }
+  .plate{
+    display:flex; align-items:center; gap:8px; max-width:100%;
+    background:#10160f; border:1px solid var(--line);
+    padding:6px 10px 6px 6px; border-radius:var(--r-lg);
+    box-shadow:0 8px 20px rgba(0,0,0,.35);
+  }
+  .avatar{
+    width:24px; height:24px; border-radius:50%; flex:none;
+    display:grid; place-items:center; font-weight:600; font-size:10px;
+    background:var(--surface-2); color:var(--text-2);
+    border:1px solid var(--line);
+  }
+  .seat.me .avatar{ color:var(--brass); border-color:var(--brass-dim); }
+  .meta{ min-width:0; }
+  .pname{
+    font-size:12px; font-weight:500; line-height:1.15;
+    max-width:74px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .pchips{ font-family:var(--font-mono); font-size:10px; color:var(--text-3); line-height:1.3; font-variant-numeric:tabular-nums; }
+  .seat.active .plate{ border-color:var(--brass-dim); background:#141b13; }
+  .seat.active .pname{ color:var(--brass); }
+  .seat.folded{ opacity:.4; }
+  .seat.away{ opacity:.3; }
+  .seat.winner .plate{ border-color:rgba(236,231,219,.5); }
+  .bet{
+    display:flex; align-items:center; gap:6px;
+    font-family:var(--font-mono); font-size:11px; color:var(--text-2);
+    font-variant-numeric:tabular-nums;
+  }
+  .bet::before{
+    content:''; width:10px; height:10px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #f0e3c2, #c9a86b 62%, #7d6236);
+    box-shadow:0 1px 1px rgba(0,0,0,.4);
+  }
+  .badges{ position:absolute; top:-2px; right:8px; display:flex; gap:3px; z-index:6; }
+  .badge{
+    min-width:16px; height:16px; padding:0 4px; border-radius:999px;
+    font-family:var(--font-mono); font-style:normal;
+    font-size:9px; font-weight:600; display:grid; place-items:center;
+    background:var(--brass); color:#1a1408;
+  }
+  .badge.sb,.badge.bb{
+    background:transparent; border:1px solid var(--line-2); color:var(--text-3); font-weight:400;
+  }
+  .laction{ font-size:11px; color:var(--text-3); min-height:13px; }
+  .seat.active .laction{ color:var(--text-2); }
+  .best{ font-size:10px; color:var(--text-2); min-height:12px; text-align:center; max-width:132px; line-height:1.2; }
+
+  /* cards */
+  .card{
+    width:34px; height:48px; border-radius:var(--r-sm); position:relative; flex:none;
+    background:linear-gradient(180deg,#f5f0e2,#e9e1cd);
+    border:1px solid rgba(0,0,0,.22); color:#1b1b18;
+    box-shadow:0 1px 2px rgba(0,0,0,.35); overflow:hidden;
+  }
+  .card .corner{
+    position:absolute; top:3px; left:4px;
+    display:flex; flex-direction:column; align-items:center; line-height:1;
+    font-family:Georgia,'Times New Roman',serif;
+  }
+  .card .corner .r{ font-size:13px; font-weight:700; }
+  .card .corner .s{ font-size:10px; margin-top:1px; }
+  .card .corner.br{ top:auto; left:auto; right:4px; bottom:3px; transform:rotate(180deg); }
+  .card.red{ color:var(--red); }
+  .card.back{
+    background:repeating-linear-gradient(45deg,#1b3a29 0 4px,#204430 4px 8px);
+    border-color:rgba(236,231,219,.22);
+  }
+  .card.back::after{
+    content:''; position:absolute; inset:4px; border:1px solid rgba(236,231,219,.22); border-radius:3px;
+  }
+  .card.in{ animation:cardIn .38s var(--ease) backwards; }
+  @keyframes cardIn{
+    from{ opacity:0; transform:translateY(-8px) rotateY(50deg); }
+    to{ opacity:1; transform:none; }
+  }
+  .seat.me .card{ width:40px; height:56px; }
+  .seat.me .card .corner .r{ font-size:16px; }
+  .seat.me .card .corner .s{ font-size:12px; }
+  .card.lg{ width:100px; height:142px; border-radius:8px; }
+  .card.lg .corner{ top:7px; left:8px; }
+  .card.lg .corner .r{ font-size:22px; }
+  .card.lg .corner .s{ font-size:16px; margin-top:2px; }
+  .card.lg .corner.br{ top:auto; left:auto; right:8px; bottom:7px; }
+
+  /* center */
+  .center-block{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    width:min(92%,620px); z-index:3; pointer-events:none;
+  }
+  .center-label{ font-size:11px; color:var(--text-3); }
+  .join-code{
+    font-family:var(--font-mono); font-size:clamp(34px,6vw,52px);
+    letter-spacing:.16em; text-indent:.16em; color:var(--brass); line-height:1;
+  }
+  .join-hint{ font-size:12px; color:var(--text-2); text-align:center; }
+  .pot{
+    display:flex; align-items:baseline; gap:8px;
+    font-size:11px; color:var(--text-3);
+  }
+  .pot b{
+    font-family:var(--font-mono); font-size:15px; font-weight:500;
+    color:var(--brass); font-variant-numeric:tabular-nums;
+  }
+  .board{ display:flex; gap:8px; justify-content:center; min-height:80px; align-items:center; }
+  .board .card{ width:56px; height:80px; }
+  .board .card .corner{ top:5px; left:6px; }
+  .board .card .corner .r{ font-size:18px; }
+  .board .card .corner .s{ font-size:14px; }
+  .board .card .corner.br{ top:auto; left:auto; right:6px; bottom:5px; }
+  .slot{
+    width:56px; height:80px; border-radius:var(--r-sm);
+    border:1px solid var(--line); background:rgba(0,0,0,.08);
+  }
+  .meta-row{ display:flex; align-items:baseline; gap:8px; }
+  .street{ font-size:11px; color:var(--text-3); }
+  .street:empty{ display:none; }
+  .street:not(:empty)::after{ content:'·'; margin-left:12px; }
+  .banner{
+    position:absolute; left:50%; top:20%; transform:translate(-50%,-50%) translateY(-4px);
+    background:rgba(14,18,14,.94); border:1px solid var(--line-2);
+    padding:10px 18px; border-radius:var(--r-xl); white-space:nowrap;
+    font-family:var(--font-display); font-size:clamp(14px,2.2vw,18px); color:var(--text);
+    opacity:0; pointer-events:none;
+    transition:opacity .3s var(--ease), transform .3s var(--ease); z-index:8;
+  }
+  .banner.show{ opacity:1; transform:translate(-50%,-50%) translateY(0); }
+
+  /* bottom */
+  .bottom{
+    width:min(1000px,100%); margin:0 auto; min-height:92px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    padding:0 4px;
+  }
+  .controls{ display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .actions{ display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .hint{ color:var(--text-3); font-size:12px; }
+  .log{ color:var(--text-3); font-size:11px; text-align:center; line-height:1.6; min-height:18px; max-width:640px; }
+  .raise{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center;
+    background:var(--surface); border:1px solid var(--line);
+    padding:6px 10px; border-radius:var(--r-xl);
+  }
+  input[type=range]{ accent-color:var(--brass); width:120px; cursor:pointer; }
+  .raise-row{ display:flex; align-items:center; gap:8px; }
+  .raise-row output{
+    font-family:var(--font-mono); font-size:12px; color:var(--text);
+    min-width:44px; text-align:right; font-variant-numeric:tabular-nums;
+  }
+  .quick{ display:flex; gap:2px; }
+  .quick button{
+    height:24px; padding:0 6px; border-radius:4px;
+    border:1px solid transparent; background:transparent; color:var(--text-3);
+    font-size:10px; font-weight:500; cursor:pointer;
+  }
+  .quick button:hover{ background:rgba(236,231,219,.06); color:var(--text); }
+  .result{ font-family:var(--font-display); font-size:18px; color:var(--text); }
+  .result span{ font-family:var(--font-ui); font-size:12px; color:var(--text-2); margin-left:8px; }
+
+  #toast{
+    position:fixed; left:50%; top:76px; transform:translateX(-50%) translateY(-4px);
+    background:var(--surface-2); border:1px solid var(--line-2);
+    color:var(--text); padding:9px 16px; border-radius:var(--r-md); font-size:13px;
+    opacity:0; transition:opacity .25s var(--ease), transform .25s var(--ease);
+    pointer-events:none; z-index:99; max-width:90vw; text-align:center;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-height: 700px){
+    .center-block{ top:47%; }
+    .board .card, .slot{ width:46px; height:66px; }
+    .board .card .corner .r{ font-size:15px; }
+    .board .card .corner .s{ font-size:12px; }
+    .board{ min-height:66px; }
+  }
+  @media (max-width: 880px){
+    .home-grid{ grid-template-columns:1fr; gap:40px; }
+    .home-visual{ order:2; }
+    .vignette{ width:min(300px,100%); }
+  }
+  @media (max-width: 640px){
+    #topbar{ padding:12px 16px; }
+    #home{ padding:88px 20px 40px; }
+    #room{ padding-top:66px; padding-left:10px; padding-right:10px; }
+    .seat{ width:96px; }
+    .plate{ padding:4px 8px 4px 4px; gap:6px; }
+    .avatar{ width:20px; height:20px; font-size:9px; }
+    .pname{ max-width:52px; font-size:11px; }
+    .pchips{ font-size:9px; }
+    .card{ width:26px; height:37px; }
+    .card .corner{ top:2px; left:3px; }
+    .card .corner .r{ font-size:10px; }
+    .card .corner .s{ font-size:8px; }
+    .card .corner.br{ top:auto; left:auto; right:3px; bottom:2px; }
+    .seat.me .card{ width:32px; height:45px; }
+    .board .card, .slot{ width:42px; height:60px; }
+    .board .card .corner{ top:4px; left:4px; }
+    .board .card .corner .r{ font-size:14px; }
+    .board .card .corner .s{ font-size:11px; }
+    .board{ gap:5px; min-height:60px; }
+    .felt{ border-radius:42% / 46%; }
+    .join-code{ font-size:34px; }
+    .raise{ padding:6px 8px; gap:6px; }
+    input[type=range]{ width:84px; }
+    .log{ display:none; }
+    .bottom{ min-height:80px; }
+  }
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">Parlor<span>Hold'em</span></div>
+  <div class="room" id="roomPill" hidden>
+    <span class="code" id="roomCode">····</span>
+    <button id="copyBtn" class="icon-btn" type="button" aria-label="Copy table code" title="Copy table code">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+      </svg>
+    </button>
+  </div>
+  <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle sound" title="Sound">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+      <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+      <path class="wave" d="M18 6a8.5 8.5 0 0 1 0 12"></path>
+      <path class="mute-x" d="m16 9 5 6M21 9l-5 6"></path>
+    </svg>
+  </button>
+</header>
+
+<section id="home">
+  <div class="home-grid">
+    <div class="home-copy">
+      <p class="eyebrow">Texas Hold'em · six seats</p>
+      <h1>Poker night with your friends.</h1>
+      <p class="lede">One page, one code. Everyone opens the same file, shares a table code, and the cards come out.</p>
+
+      <label class="field"><span>Your name</span>
+        <input id="nameInput" type="text" maxlength="14" placeholder="Saad" autocomplete="off">
+      </label>
+      <button class="btn primary wide" id="createBtn" type="button">Create a table</button>
+
+      <div class="hr"></div>
+
+      <p class="form-label">Have a code?</p>
+      <div class="join-row">
+        <input id="codeInput" class="code-input" type="text" maxlength="4" placeholder="K7QP" autocomplete="off" spellcheck="false">
+        <button class="btn" id="joinBtn" type="button">Join</button>
+      </div>
+
+      <p class="err" id="homeErr"></p>
+      <p class="foot">Runs in your browser · internet needed once, for the handshake · blinds 10/20, 1,000 chips</p>
+    </div>
+
+    <div class="home-visual" aria-hidden="true">
+      <div class="vignette">
+        <div class="fan">
+          <div class="card lg" data-card="Ad"></div>
+          <div class="card lg" data-card="Kc"></div>
+          <div class="card lg" data-card="Qh"></div>
+        </div>
+        <div class="chips"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="room" hidden>
+  <div class="table-wrap">
+    <div class="felt" id="felt">
+      <div id="seats"></div>
+
+      <div class="center-block" id="lobbyCenter">
+        <div class="center-label">Table code</div>
+        <div class="join-code" id="joinCode">····</div>
+        <div class="join-hint" id="lobbyHint">Share it with your friends</div>
+      </div>
+
+      <div class="center-block" id="playCenter" hidden>
+        <div class="meta-row">
+          <span class="street" id="streetLabel"></span>
+          <span class="pot"><span>Pot</span><b id="potVal">0</b></span>
+        </div>
+        <div class="board" id="board"></div>
+      </div>
+
+      <div class="banner" id="banner"></div>
+    </div>
+
+    <div class="bottom">
+      <div class="controls" id="controls"></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n || 0).toLocaleString('en-US');
+let idSeq = 0;
+const uid = () => 'p' + (++idSeq).toString(36) + Math.random().toString(36).slice(2, 6);
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randomCode = () => Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('');
+const initials = (name) => (name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+};
+
+/* =========================================================
+   Cards + hand evaluation
+   ========================================================= */
+const RANK_CHARS = '23456789TJQKA';
+const SUIT_CH = { s: '♠', h: '♥', d: '♦', c: '♣' };
+const RANK_NAME = { 2:'Two', 3:'Three', 4:'Four', 5:'Five', 6:'Six', 7:'Seven', 8:'Eight', 9:'Nine', 10:'Ten', 11:'Jack', 12:'Queen', 13:'King', 14:'Ace' };
+const plural = (v) => RANK_NAME[v] + (v === 6 ? 'es' : 's');
+const cardVal = (c) => RANK_CHARS.indexOf(c[0]) + 2;
+const cardSuit = (c) => 'shdc'.indexOf(c[1]);
+
+function makeDeck() {
+  const d = [];
+  for (const r of RANK_CHARS) for (const s of 'shdc') d.push(r + s);
+  return d;
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function eval5(cards) {
+  const vals = cards.map(cardVal).sort((a, b) => b - a);
+  const flush = cards.every(c => cardSuit(c) === cardSuit(cards[0]));
+  const cnt = {};
+  vals.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; });
+  const groups = Object.keys(cnt).map(v => [cnt[v], +v]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  const uniq = [...new Set(vals)];
+  let straight = 0;
+  if (uniq.length === 5) {
+    if (uniq[0] - uniq[4] === 4) straight = uniq[0];
+    else if (uniq[0] === 14 && uniq[1] === 5) straight = 5;
+  }
+  if (flush && straight) return [8, straight];
+  if (groups[0][0] === 4) return [7, groups[0][1], groups[1][1]];
+  if (groups[0][0] === 3 && groups[1][0] === 2) return [6, groups[0][1], groups[1][1]];
+  if (flush) return [5, ...vals];
+  if (straight) return [4, straight];
+  if (groups[0][0] === 3) return [3, groups[0][1], groups[1][1], groups[2][1]];
+  if (groups[0][0] === 2 && groups[1][0] === 2) return [2, groups[0][1], groups[1][1], groups[2][1]];
+  if (groups[0][0] === 2) return [1, groups[0][1], groups[1][1], groups[2][1], groups[3][1]];
+  return [0, ...vals];
+}
+function cmpScore(a, b) {
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const x = a[i] || 0, y = b[i] || 0;
+    if (x !== y) return x - y;
+  }
+  return 0;
+}
+function best7(cards) {
+  let best = null;
+  for (let i = 0; i < cards.length; i++) {
+    for (let j = i + 1; j < cards.length; j++) {
+      const five = cards.filter((_, k) => k !== i && k !== j);
+      const sc = eval5(five);
+      if (!best || cmpScore(sc, best.score) > 0) best = { score: sc, cards: five };
+    }
+  }
+  return best;
+}
+function labelFor(sc) {
+  switch (sc[0]) {
+    case 8: return sc[1] === 14 ? 'Royal flush' : 'Straight flush, ' + RANK_NAME[sc[1]] + ' high';
+    case 7: return 'Four of a kind, ' + plural(sc[1]);
+    case 6: return 'Full house, ' + plural(sc[1]) + ' over ' + plural(sc[2]);
+    case 5: return 'Flush, ' + RANK_NAME[sc[1]] + ' high';
+    case 4: return 'Straight, ' + RANK_NAME[sc[1]] + ' high';
+    case 3: return 'Three of a kind, ' + plural(sc[1]);
+    case 2: return 'Two pair, ' + plural(sc[1]) + ' and ' + plural(sc[2]);
+    case 1: return 'Pair of ' + plural(sc[1]);
+    default: return RANK_NAME[sc[1]] + ' high';
+  }
+}
+
+/* =========================================================
+   Game engine (runs on the host)
+   ========================================================= */
+class Poker {
+  constructor(code) {
+    this.code = code;
+    this.players = [];
+    this.phase = 'lobby';
+    this.street = null;
+    this.dealerIdx = -1;
+    this.handNo = 0;
+    this.log = [];
+    this.sb = 10; this.bb = 20; this.start = 1000;
+    this.hostId = null;
+    this.pot = 0; this.board = []; this.currentBet = 0; this.minRaise = 20;
+    this.actorId = null; this.needsAction = new Set();
+    this.sbId = null; this.bbId = null;
+    this.result = null;
+    this.deck = [];
+  }
+
+  say(m) { this.log.push(m); if (this.log.length > 40) this.log.shift(); }
+
+  nextIdx(from, pred) {
+    const n = this.players.length;
+    if (!n) return -1;
+    for (let k = 1; k <= n; k++) {
+      const i = ((from + k) % n + n) % n;
+      if (pred(this.players[i])) return i;
+    }
+    return from;
+  }
+
+  addPlayer(id, name) {
+    if (this.players.find(p => p.id === id)) return;
+    const p = {
+      id, name: (name || 'Player').slice(0, 14), chips: this.start, connected: true,
+      hole: [], bet: 0, totalBet: 0, folded: false, allIn: false, waiting: false,
+      lastAction: null, winner: false, bestLabel: null, showCards: false, score: null, won: 0, left: false,
+    };
+    if (this.phase === 'hand' || this.phase === 'showdown') { p.waiting = true; p.folded = true; }
+    this.players.push(p);
+    this.say(p.name + ' sat down');
+  }
+
+  removePlayer(id) {
+    const idx = this.players.findIndex(p => p.id === id);
+    if (idx < 0) return;
+    const p = this.players[idx];
+    if (this.phase === 'hand') {
+      p.connected = false; p.left = true;
+      this.say(p.name + ' left the table');
+      if (!p.folded && p.hole.length === 2) {
+        p.folded = true; p.lastAction = 'Away';
+        this.needsAction.delete(p.id);
+        if (this.liveCount() === 1) { this.finishNow(); return; }
+        if (this.actorId === p.id) {
+          if (this.needsAction.size === 0) this.endStreet();
+          else this.advance();
+        }
+      }
+    } else {
+      this.players.splice(idx, 1);
+      if (this.dealerIdx >= this.players.length) this.dealerIdx = this.players.length - 1;
+      this.say(p.name + ' left the table');
+    }
+  }
+
+  liveCount() { return this.players.filter(p => !p.folded && p.hole.length === 2).length; }
+
+  putIn(p, amt) {
+    const a = Math.max(0, Math.min(p.chips, amt));
+    p.chips -= a; p.bet += a; p.totalBet += a;
+    if (p.chips === 0) p.allIn = true;
+    return a;
+  }
+
+  collectBets() {
+    this.players.forEach(p => { if (p.bet) { this.pot += p.bet; p.bet = 0; } });
+  }
+
+  startHand() {
+    if (this.phase === 'hand') return { err: 'A hand is already in progress' };
+    this.players = this.players.filter(p => !p.left);
+    if (this.dealerIdx >= this.players.length) this.dealerIdx = this.players.length - 1;
+    const ready = this.players.filter(p => p.chips > 0 && p.connected);
+    if (ready.length < 2) return { err: 'Need at least 2 players with chips' };
+
+    this.handNo++;
+    this.board = [];
+    this.pot = 0;
+    this.result = null;
+    this.deck = shuffle(makeDeck());
+    this.players.forEach(p => {
+      p.hole = []; p.bet = 0; p.totalBet = 0; p.folded = false; p.allIn = false;
+      p.lastAction = null; p.winner = false; p.waiting = p.chips <= 0; p.bestLabel = null;
+      p.showCards = false; p.score = null; p.won = 0;
+    });
+
+    this.dealerIdx = this.nextIdx(this.dealerIdx, p => p.chips > 0);
+    const count = ready.length;
+    let sbIdx, bbIdx;
+    if (count === 2) {
+      sbIdx = this.dealerIdx;
+      bbIdx = this.nextIdx(sbIdx, p => p.chips > 0);
+    } else {
+      sbIdx = this.nextIdx(this.dealerIdx, p => p.chips > 0);
+      bbIdx = this.nextIdx(sbIdx, p => p.chips > 0);
+    }
+    const sbP = this.players[sbIdx], bbP = this.players[bbIdx];
+    this.sbId = sbP.id; this.bbId = bbP.id;
+    this.putIn(sbP, this.sb);
+    this.putIn(bbP, this.bb);
+
+    for (let round = 0; round < 2; round++) for (const p of ready) p.hole.push(this.deck.pop());
+
+    this.currentBet = this.bb;
+    this.minRaise = this.bb;
+    this.street = 'preflop';
+    this.phase = 'hand';
+    this.needsAction = new Set(ready.filter(p => !p.allIn).map(p => p.id));
+    this.actorId = null;
+    this.setFirstActor(bbIdx);
+    this.say('Hand #' + this.handNo + ' · blinds ' + this.sb + '/' + this.bb);
+    if (!this.actorId) this.runoutToShowdown();
+    return {};
+  }
+
+  setFirstActor(fromIdx) {
+    const n = this.players.length;
+    for (let k = 1; k <= n; k++) {
+      const p = this.players[((fromIdx + k) % n + n) % n];
+      if (!p || !this.needsAction.has(p.id)) continue;
+      if (!p.connected) {
+        p.folded = true; p.lastAction = 'Away'; this.needsAction.delete(p.id);
+        this.say(p.name + ' is away and folds');
+        continue;
+      }
+      this.actorId = p.id;
+      return;
+    }
+    this.actorId = null;
+  }
+
+  act(id, a) {
+    if (this.phase !== 'hand') return { err: 'No hand in progress' };
+    if (this.actorId !== id) return { err: 'Not your turn' };
+    const p = this.players.find(x => x.id === id);
+    if (!p || p.folded || p.allIn) return { err: 'You cannot act right now' };
+    const toCall = Math.max(0, this.currentBet - p.bet);
+    let raised = false;
+
+    if (a.type === 'fold') {
+      p.folded = true; p.lastAction = 'Fold';
+      this.say(p.name + ' folds');
+    } else if (a.type === 'check') {
+      if (toCall > 0) return { err: 'You cannot check' };
+      p.lastAction = 'Check';
+      this.say(p.name + ' checks');
+    } else if (a.type === 'call') {
+      if (toCall <= 0) {
+        p.lastAction = 'Check';
+        this.say(p.name + ' checks');
+      } else {
+        const amt = this.putIn(p, toCall);
+        p.lastAction = p.allIn ? 'All in' : 'Call ' + amt;
+        this.say(p.name + (p.allIn ? ' is all in' : ' calls ' + amt));
+      }
+    } else if (a.type === 'raise' || a.type === 'allin') {
+      const max = p.bet + p.chips;
+      let target = a.type === 'allin' ? max : Math.floor(a.amount || 0);
+      target = Math.max(0, Math.min(target, max));
+      if (target > this.currentBet) {
+        const minTo = Math.min(max, this.currentBet + this.minRaise);
+        if (target < minTo && target !== max) return { err: 'Minimum raise is to ' + minTo };
+        const prev = this.currentBet;
+        this.putIn(p, target - p.bet);
+        const raiseSize = p.bet - prev;
+        this.currentBet = p.bet;
+        if (raiseSize >= this.minRaise) this.minRaise = raiseSize;
+        raised = true;
+        p.lastAction = (prev === 0 ? 'Bet ' : 'Raise ') + this.currentBet;
+        this.say(p.name + (prev === 0 ? ' bets ' : ' raises to ') + this.currentBet + (p.allIn ? ' (all in)' : ''));
+      } else {
+        const amt = this.putIn(p, toCall);
+        p.lastAction = p.allIn ? 'All in' : 'Call ' + amt;
+        this.say(p.name + (p.allIn ? ' is all in' : ' calls ' + amt));
+      }
+    } else {
+      return { err: 'Unknown action' };
+    }
+
+    this.needsAction.delete(p.id);
+    if (raised) {
+      this.needsAction = new Set(
+        this.players.filter(x => !x.folded && x.hole.length === 2 && !x.allIn && x.id !== p.id).map(x => x.id)
+      );
+    }
+    if (this.liveCount() === 1) { this.finishNow(); return {}; }
+    if (this.needsAction.size === 0) { this.endStreet(); return {}; }
+    this.advance();
+    return {};
+  }
+
+  advance() {
+    const n = this.players.length;
+    const start = this.players.findIndex(p => p.id === this.actorId);
+    for (let k = 1; k <= n; k++) {
+      const p = this.players[((start + k) % n + n) % n];
+      if (!this.needsAction.has(p.id)) continue;
+      if (!p.connected) {
+        p.folded = true; p.lastAction = 'Away'; this.needsAction.delete(p.id);
+        this.say(p.name + ' is away and folds');
+        if (this.liveCount() === 1) { this.finishNow(); return; }
+        continue;
+      }
+      this.actorId = p.id;
+      return;
+    }
+    this.endStreet();
+  }
+
+  dealNextStreet() {
+    const m = this.street === 'preflop' ? 3 : 1;
+    for (let i = 0; i < m; i++) this.board.push(this.deck.pop());
+    this.street = this.street === 'preflop' ? 'flop' : this.street === 'flop' ? 'turn' : 'river';
+  }
+
+  endStreet() {
+    this.collectBets();
+    this.players.forEach(p => { p.lastAction = null; });
+    if (this.street === 'river') { this.showdown(); return; }
+    this.dealNextStreet();
+    this.currentBet = 0; this.minRaise = this.bb;
+    const active = this.players.filter(p => !p.folded && p.hole.length === 2 && !p.allIn);
+    if (active.length <= 1) { this.runoutToShowdown(); return; }
+    this.needsAction = new Set(active.map(p => p.id));
+    this.setFirstActor(this.dealerIdx);
+    if (!this.actorId) this.runoutToShowdown();
+  }
+
+  runoutToShowdown() {
+    this.collectBets();
+    while (this.board.length < 5) this.board.push(this.deck.pop());
+    this.street = 'river';
+    this.showdown();
+  }
+
+  seatDist(p) {
+    const n = this.players.length;
+    const i = this.players.indexOf(p);
+    return ((i - this.dealerIdx - 1) % n + n) % n;
+  }
+
+  award(contenders) {
+    this.players.forEach(p => { p.won = 0; });
+    const levels = [...new Set(this.players.filter(p => p.totalBet > 0).map(p => p.totalBet))].sort((a, b) => a - b);
+    let prev = 0;
+    for (const lvl of levels) {
+      let amount = 0;
+      for (const p of this.players) amount += Math.min(p.totalBet, lvl) - Math.min(p.totalBet, prev);
+      if (amount > 0) {
+        const eligible = contenders.filter(p => p.totalBet >= lvl);
+        if (eligible.length === 0) {
+          const top = this.players.filter(p => p.totalBet >= lvl).sort((a, b) => b.totalBet - a.totalBet)[0];
+          if (top) { top.chips += amount; top.won += amount; }
+        } else {
+          let best = eligible[0].score;
+          eligible.forEach(e => { if (cmpScore(e.score, best) > 0) best = e.score; });
+          const winners = eligible.filter(e => cmpScore(e.score, best) === 0);
+          winners.sort((a, b) => this.seatDist(a) - this.seatDist(b));
+          const share = Math.floor(amount / winners.length);
+          let rem = amount - share * winners.length;
+          winners.forEach((w, i) => {
+            const g = share + (i < rem ? 1 : 0);
+            w.chips += g; w.won += g; w.winner = true;
+          });
+        }
+      }
+      prev = lvl;
+    }
+    this.pot = 0;
+  }
+
+  showdown() {
+    this.collectBets();
+    this.phase = 'showdown';
+    this.actorId = null;
+    this.needsAction = new Set();
+    const contenders = this.players.filter(p => !p.folded && p.hole.length === 2);
+    contenders.forEach(p => {
+      const best = best7([...p.hole, ...this.board]);
+      p.score = best.score;
+      p.bestLabel = labelFor(best.score);
+      p.showCards = true;
+    });
+    this.award(contenders);
+    const winners = this.players.filter(p => p.winner);
+    const total = winners.reduce((s, w) => s + (w.won || 0), 0);
+    this.result = winners.length ? {
+      text: winners.length === 1 ? `${winners[0].name} wins ${total}` : `${winners.map(w => w.name).join(' & ')} split ${total}`,
+      label: winners.length === 1 ? winners[0].bestLabel : null,
+      winners: winners.map(w => ({ id: w.id, name: w.name, won: w.won })),
+    } : null;
+    if (this.result) this.say(this.result.text + (this.result.label ? ' · ' + this.result.label : ''));
+  }
+
+  finishNow() {
+    this.collectBets();
+    this.phase = 'showdown';
+    this.actorId = null;
+    this.needsAction = new Set();
+    const live = this.players.filter(p => !p.folded && p.hole.length === 2);
+    const w = live[0];
+    if (w) {
+      const amount = this.pot;
+      w.chips += amount;
+      w.winner = true;
+      w.won = amount;
+      this.result = { text: `${w.name} wins ${amount}`, label: null, winners: [{ id: w.id, name: w.name, won: amount }] };
+      this.say(this.result.text);
+      this.pot = 0;
+    }
+  }
+
+  rebuy(id) {
+    const p = this.players.find(x => x.id === id);
+    if (!p) return { err: 'Not seated' };
+    if (this.phase === 'hand') return { err: 'Rebuy between hands' };
+    if (p.chips > 0) return { err: 'You still have chips' };
+    p.chips = this.start;
+    p.waiting = false;
+    this.say(p.name + ' rebuys for ' + this.start);
+    return {};
+  }
+
+  viewFor(id) {
+    const you = this.players.find(p => p.id === id);
+    const reveal = this.phase === 'showdown';
+    const toCall = you && this.phase === 'hand' ? Math.max(0, Math.min(you.chips, this.currentBet - you.bet)) : 0;
+    const maxRaiseTo = you ? you.bet + you.chips : 0;
+    const minRaiseTo = Math.min(maxRaiseTo, this.currentBet + this.minRaise);
+    const dealer = this.players[this.dealerIdx];
+    return {
+      code: this.code,
+      phase: this.phase,
+      street: this.street,
+      handNo: this.handNo,
+      you: id,
+      isHost: id === this.hostId,
+      dealerId: dealer ? dealer.id : null,
+      sbId: this.sbId,
+      bbId: this.bbId,
+      actorId: this.phase === 'hand' ? this.actorId : null,
+      currentBet: this.currentBet || 0,
+      minRaise: this.minRaise || this.bb,
+      pot: this.pot + this.players.reduce((s, p) => s + p.bet, 0),
+      board: this.board.slice(),
+      toCall,
+      canAct: this.phase === 'hand' && this.actorId === id,
+      minRaiseTo,
+      maxRaiseTo,
+      result: this.result,
+      players: this.players.map(p => {
+        const show = p.id === id || (reveal && !p.folded && p.hole.length === 2);
+        return {
+          id: p.id, name: p.name, chips: p.chips, bet: p.bet,
+          folded: p.folded, allIn: p.allIn, connected: p.connected, waiting: p.waiting,
+          hole: show ? p.hole.slice() : null,
+          holeCount: p.hole.length,
+          lastAction: p.lastAction,
+          winner: p.winner,
+          bestLabel: reveal ? p.bestLabel : null,
+          isDealer: dealer === p,
+          isSB: this.sbId === p.id,
+          isBB: this.bbId === p.id,
+        };
+      }),
+      log: this.log.slice(-6),
+    };
+  }
+}
+
+/* =========================================================
+   Sound (fully synthesized, no assets)
+   ========================================================= */
+const Sound = {
+  ctx: null,
+  muted: store.get('parlor-muted') === '1',
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur = 0.07, type = 'sine', gain = 0.04, when = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + when;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  },
+  noise(dur = 0.05, gain = 0.025, when = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + when;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const g = this.ctx.createGain(); g.gain.value = gain;
+    src.connect(g).connect(this.ctx.destination);
+    src.start(t);
+  },
+  deal(when = 0) { this.noise(0.045, 0.02, when); this.tone(210, 0.03, 'triangle', 0.012, when); },
+  chip() { this.tone(880, 0.03, 'triangle', 0.02); this.tone(1320, 0.025, 'triangle', 0.014, 0.03); },
+  click() { this.tone(520, 0.03, 'sine', 0.018); },
+  turn() { this.tone(660, 0.09, 'sine', 0.03); this.tone(990, 0.11, 'sine', 0.02, 0.09); },
+  win() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.038, i * 0.08)); },
+};
+
+/* =========================================================
+   Networking
+   ========================================================= */
+let mode = null;          // 'host' | 'guest'
+let peer = null;
+let hostConn = null;
+let hostId = null;
+let engine = null;
+let conns = new Map();    // host: playerId -> DataConnection
+let lastView = null;
+let joinTimer = null;
+let guestId = null;
+let roomCode = '';
+const SERVER = !!window.PARLOR_SERVER;   // true when served by server.js
+
+const isHost = () => mode === 'host';
+
+function showRoom() {
+  $('home').hidden = true;
+  $('room').hidden = false;
+  $('roomPill').hidden = false;
+}
+
+function homeErr(msg) { $('homeErr').textContent = msg || ''; }
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function commit() {
+  if (!isHost() || !engine) return;
+  engine.players.forEach(p => {
+    const v = engine.viewFor(p.id);
+    if (p.id === hostId) {
+      renderView(v);
+    } else {
+      const c = conns.get(p.id);
+      if (c && c.open) c.send({ t: 'view', v });
+    }
+  });
+}
+
+function tryCreate(retries = 3) {
+  if (typeof Peer === 'undefined') { homeErr('The multiplayer library did not load. Check your internet and reload.'); return; }
+  roomCode = randomCode();
+  peer = new Peer('sqpkr-' + roomCode.toLowerCase(), { debug: 0 });
+  peer.on('open', () => {
+    hostId = uid();
+    engine = new Poker(roomCode);
+    engine.hostId = hostId;
+    engine.addPlayer(hostId, nameValue());
+    mode = 'host';
+    showRoom();
+    commit();
+  });
+  peer.on('connection', (conn) => {
+    conn.on('data', (d) => hostOnData(conn, d));
+    conn.on('close', () => {
+      if (conn.playerId && engine) {
+        conns.delete(conn.playerId);
+        engine.removePlayer(conn.playerId);
+        commit();
+      }
+    });
+  });
+  peer.on('error', (err) => {
+    if (err.type === 'unavailable-id' && retries > 0) {
+      try { peer.destroy(); } catch (_) {}
+      tryCreate(retries - 1);
+    } else if (!mode) {
+      homeErr(err.type === 'server-error' || err.type === 'network'
+        ? 'Cannot reach the matchmaking service. Check your internet.'
+        : 'Connection error: ' + err.type);
+    }
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (_) {} });
+}
+
+function hostOnData(conn, d) {
+  if (!d || !engine) return;
+  if (d.t === 'join') {
+    if (conn.playerId && conns.has(conn.playerId)) return;
+    const id = conn.playerId || uid();
+    conn.playerId = id;
+    conns.set(id, conn);
+    engine.addPlayer(id, String(d.name || 'Player').slice(0, 14));
+    commit();
+  } else if (d.t === 'action' && conn.playerId) {
+    const res = engine.act(conn.playerId, d.a || {});
+    if (res && res.err) conn.send({ t: 'error', m: res.err });
+    commit();
+  } else if (d.t === 'rebuy' && conn.playerId) {
+    const res = engine.rebuy(conn.playerId);
+    if (res && res.err) conn.send({ t: 'error', m: res.err });
+    commit();
+  }
+}
+
+function guestOnData(d) {
+  if (!d) return;
+  if (d.t === 'view') {
+    clearTimeout(joinTimer);
+    mode = 'guest';
+    showRoom();
+    renderView(d.v);
+  } else if (d.t === 'error') {
+    toast(d.m);
+    unlockControls();
+  } else if (d.t === 'closed') {
+    toast('The host left the table');
+    setTimeout(() => location.reload(), 900);
+  }
+}
+
+function joinTable() {
+  const code = $('codeInput').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(code)) { homeErr('Enter the 4-character table code'); return; }
+  if (typeof Peer === 'undefined') { homeErr('The multiplayer library did not load. Check your internet and reload.'); return; }
+  homeErr('');
+  Sound.init();
+  peer = new Peer({ debug: 0 });
+  peer.on('open', () => {
+    hostConn = peer.connect('sqpkr-' + code.toLowerCase(), { reliable: true });
+    hostConn.on('open', () => hostConn.send({ t: 'join', name: nameValue() }));
+    hostConn.on('data', guestOnData);
+    hostConn.on('close', () => {
+      if (mode === 'guest') {
+        toast('Disconnected from the table');
+        setTimeout(() => location.reload(), 900);
+      }
+    });
+    joinTimer = setTimeout(() => {
+      if (!mode) { homeErr('No answer from that table. Check the code and try again.'); cleanupPeer(); }
+    }, 9000);
+  });
+  peer.on('error', (err) => {
+    clearTimeout(joinTimer);
+    if (err.type === 'peer-unavailable') homeErr('No table with that code');
+    else if (err.type === 'network' || err.type === 'server-error') homeErr('Cannot reach the matchmaking service. Check your internet.');
+    else homeErr('Connection error: ' + err.type);
+    cleanupPeer();
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (_) {} });
+}
+
+function cleanupPeer() {
+  try { if (peer) peer.destroy(); } catch (_) {}
+  peer = null; hostConn = null;
+}
+
+/* ---- server transport (used when the page is served by server.js) ---- */
+async function postJSON(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw (data || { err: 'Request failed' });
+  return data;
+}
+
+function serverConn(id) {
+  const handlers = {};
+  return {
+    playerId: id,
+    open: true,
+    on(ev, cb) { (handlers[ev] || (handlers[ev] = [])).push(cb); },
+    emit(ev, data) { (handlers[ev] || []).forEach(f => f(data)); },
+    send(obj) {
+      const from = isHost() ? hostId : guestId;
+      postJSON('/send', { room: roomCode, from, to: id, payload: obj }).catch(() => {});
+    },
+    close() { this.open = false; },
+  };
+}
+
+function createTableServer() {
+  roomCode = randomCode();
+  hostId = uid();
+  engine = new Poker(roomCode);
+  engine.hostId = hostId;
+  engine.addPlayer(hostId, nameValue());
+  mode = 'host';
+  showRoom();
+  const es = new EventSource(`/events?room=${roomCode}&id=${hostId}&role=host`);
+  es.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.kind === 'join') {
+      const conn = serverConn(m.from);
+      hostOnData(conn, { t: 'join', name: m.name });
+    } else if (m.kind === 'leave') {
+      const conn = conns.get(m.from);
+      if (conn) {
+        conns.delete(m.from);
+        conn.close();
+        conn.emit('close');
+        engine.removePlayer(m.from);
+        commit();
+      }
+    } else if (m.kind === 'msg') {
+      const conn = conns.get(m.from);
+      if (conn) conn.emit('data', m.payload);
+    }
+  };
+  es.onerror = () => { if (isHost()) toast('Lost the server connection, retrying'); };
+  commit();
+}
+
+function joinTableServer() {
+  const code = $('codeInput').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(code)) { homeErr('Enter the 4-character table code'); return; }
+  homeErr('');
+  Sound.init();
+  roomCode = code;
+  guestId = uid();
+  hostConn = serverConn('host');
+  hostConn.on('data', guestOnData);
+  const es = new EventSource(`/events?room=${roomCode}&id=${guestId}&role=guest`);
+  es.onopen = async () => {
+    try {
+      await postJSON('/join', { room: roomCode, id: guestId, name: nameValue() });
+    } catch (err) {
+      homeErr((err && err.err) || 'No table with that code');
+      es.close();
+    }
+  };
+  es.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.kind === 'msg') hostConn.emit('data', m.payload);
+    else if (m.kind === 'host-left') { toast('The host left the table'); setTimeout(() => location.reload(), 900); }
+  };
+  es.onerror = () => { if (!mode) homeErr('No table with that code, or the server is offline'); };
+}
+
+function nameValue() {
+  const n = $('nameInput').value.trim();
+  if (n) store.set('parlor-name', n);
+  return n || 'Player';
+}
+
+/* =========================================================
+   UI rendering
+   ========================================================= */
+const seatsEl = $('seats');
+const boardEl = $('board');
+const potValEl = $('potVal');
+const streetEl = $('streetLabel');
+const controlsEl = $('controls');
+const logEl = $('log');
+const bannerEl = $('banner');
+
+let shownPot = 0;
+let potAnim = null;
+function setPot(target) {
+  if (target === shownPot) return;
+  cancelAnimationFrame(potAnim);
+  const start = shownPot, t0 = performance.now(), dur = 320;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    shownPot = Math.round(start + (target - start) * (1 - Math.pow(1 - k, 3)));
+    potValEl.textContent = fmt(shownPot);
+    if (k < 1) potAnim = requestAnimationFrame(step);
+  };
+  potAnim = requestAnimationFrame(step);
+}
+
+function cardInner(card) {
+  const r = card[0] === 'T' ? '10' : card[0];
+  const s = SUIT_CH[card[1]];
+  return `<span class="corner tl"><span class="r">${r}</span><span class="s">${s}</span></span>` +
+         `<span class="corner br"><span class="r">${r}</span><span class="s">${s}</span></span>`;
+}
+function cardHtml(card, isNew) {
+  const red = card[1] === 'h' || card[1] === 'd';
+  return `<div class="card ${red ? 'red' : ''} ${isNew ? 'in' : ''}">${cardInner(card)}</div>`;
+}
+
+function renderCards(el, cards, backs) {
+  const items = [...cards, ...Array(backs).fill(null)];
+  const sig = items.map(c => c || 'B').join('');
+  if (el.dataset.sig === sig) return;
+  const prev = +(el.dataset.count || 0);
+  el.dataset.sig = sig;
+  el.dataset.count = items.length;
+  el.innerHTML = items.map((c, i) => c ? cardHtml(c, i >= prev) : `<div class="card back ${i >= prev ? 'in' : ''}"></div>`).join('');
+}
+
+function renderBoard(v) {
+  const sig = v.board.join('') + '|' + v.phase;
+  if (boardEl.dataset.sig === sig) return;
+  const prev = +(boardEl.dataset.count || 0);
+  boardEl.dataset.sig = sig;
+  boardEl.dataset.count = v.board.length;
+  let html = '';
+  for (let i = 0; i < 5; i++) {
+    if (v.board[i]) html += cardHtml(v.board[i], i >= prev);
+    else html += '<div class="slot"></div>';
+  }
+  boardEl.innerHTML = html;
+}
+
+function ensureSeat(id) {
+  let el = seatsEl.querySelector(`.seat[data-id="${id}"]`);
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'seat';
+    el.dataset.id = id;
+    el.innerHTML = `
+      <div class="badges"></div>
+      <div class="hole"></div>
+      <div class="plate">
+        <div class="avatar"></div>
+        <div class="meta"><div class="pname"></div><div class="pchips"></div></div>
+      </div>
+      <div class="bet" hidden></div>
+      <div class="laction"></div>
+      <div class="best"></div>`;
+    seatsEl.appendChild(el);
+  }
+  return el;
+}
+
+function renderSeats(v) {
+  const meIdx = v.players.findIndex(p => p.id === v.you);
+  const n = v.players.length;
+  const seen = new Set();
+  const rx = window.innerWidth < 640 ? 37 : 47;
+
+  v.players.forEach((p, i) => {
+    seen.add(p.id);
+    const el = ensureSeat(p.id);
+    const rel = n ? ((i - meIdx) % n + n) % n : 0;
+    const ang = Math.PI / 2 + (rel * 2 * Math.PI) / Math.max(1, n);
+    el.style.left = (50 + rx * Math.cos(ang)) + '%';
+    el.style.top = (50 + 36 * Math.sin(ang)) + '%';
+
+    const isMe = p.id === v.you;
+    el.classList.toggle('me', isMe);
+    el.classList.toggle('active', v.actorId === p.id);
+    el.classList.toggle('folded', p.folded && !isMe && v.phase !== 'showdown');
+    el.classList.toggle('winner', !!p.winner);
+    el.classList.toggle('away', !p.connected);
+
+    el.querySelector('.avatar').textContent = initials(p.name);
+    el.querySelector('.pname').textContent = p.name;
+    el.querySelector('.pchips').textContent = fmt(p.chips);
+
+    const badges = [];
+    if (p.isDealer) badges.push('<i class="badge">D</i>');
+    if (p.isSB) badges.push('<i class="badge sb">SB</i>');
+    if (p.isBB) badges.push('<i class="badge bb">BB</i>');
+    el.querySelector('.badges').innerHTML = badges.join('');
+
+    const betEl = el.querySelector('.bet');
+    if (p.bet > 0) { betEl.hidden = false; betEl.textContent = fmt(p.bet); }
+    else betEl.hidden = true;
+
+    el.querySelector('.laction').textContent = p.lastAction || '';
+    el.querySelector('.best').textContent = (p.bestLabel && (p.winner || v.phase === 'showdown')) ? p.bestLabel : '';
+
+    let cards = [], backs = 0;
+    if (p.hole && p.hole.length) cards = p.hole;
+    else if (!p.folded && p.holeCount > 0 && v.phase === 'hand') backs = p.holeCount;
+    renderCards(el.querySelector('.hole'), cards, backs);
+  });
+
+  [...seatsEl.children].forEach(el => { if (!seen.has(el.dataset.id)) el.remove(); });
+}
+
+function renderCenter(v) {
+  const inLobby = v.phase === 'lobby';
+  $('lobbyCenter').hidden = !inLobby;
+  $('playCenter').hidden = inLobby;
+  if (inLobby) {
+    $('joinCode').textContent = v.code;
+    $('lobbyHint').textContent = v.isHost ? 'Share it with your friends' : 'Waiting for the host to deal';
+  } else {
+    setPot(v.pot);
+    renderBoard(v);
+    streetEl.textContent = v.phase === 'showdown' ? 'Showdown'
+      : v.street === 'preflop' ? 'Pre-flop'
+      : v.street ? v.street[0].toUpperCase() + v.street.slice(1) : '';
+  }
+}
+
+function renderBanner(v) {
+  if (v.phase === 'showdown' && v.result) {
+    bannerEl.textContent = v.result.text + (v.result.label ? ' · ' + v.result.label : '');
+    bannerEl.classList.add('show');
+  } else {
+    bannerEl.classList.remove('show');
+  }
+}
+
+function renderLog(v) {
+  logEl.innerHTML = (v.log || []).slice(-2).map(l => `<div>${l.replace(/</g, '&lt;')}</div>`).join('');
+}
+
+function renderControls(v) {
+  const me = v.players.find(p => p.id === v.you) || {};
+  let sig = '', html = '';
+
+  if (v.phase === 'lobby') {
+    sig = `lobby|${v.players.length}|${v.isHost}|${me.chips}`;
+    if (v.isHost) {
+      html = `<button class="btn primary" data-act="deal" ${v.players.filter(p => p.chips > 0).length < 2 ? 'disabled' : ''}>Deal a hand</button>`;
+      html += `<span class="hint">${v.players.length} at the table</span>`;
+      if (me.chips <= 0) html += `<button class="btn" data-act="rebuy">Rebuy</button>`;
+    } else {
+      html = `<span class="hint">Waiting for the host to deal</span>`;
+      if (me.chips <= 0) html += `<button class="btn" data-act="rebuy">Rebuy</button>`;
+    }
+  } else if (v.phase === 'hand') {
+    if (v.canAct) {
+      const maxTo = v.maxRaiseTo;
+      const minTo = Math.min(maxTo, Math.max(v.currentBet + v.minRaise, 20));
+      sig = `act|${v.handNo}|${v.street}|${v.toCall}|${v.currentBet}|${v.minRaise}|${maxTo}`;
+      html = `<div class="actions">
+        <button class="btn" data-act="fold">Fold</button>
+        ${v.toCall > 0
+          ? `<button class="btn primary" data-act="call">Call ${fmt(v.toCall)}</button>`
+          : `<button class="btn primary" data-act="check">Check</button>`}
+        ${maxTo > v.currentBet ? `
+          <div class="raise">
+            <div class="raise-row">
+              <input id="raiseSlider" type="range" min="${Math.min(minTo, maxTo)}" max="${maxTo}" value="${Math.min(minTo, maxTo)}" aria-label="Raise amount">
+              <output id="raiseOut">${fmt(Math.min(minTo, maxTo))}</output>
+            </div>
+            <div class="quick">
+              <button data-q="min">Min</button>
+              <button data-q="half">½ pot</button>
+              <button data-q="pot">Pot</button>
+              <button data-q="max">All in</button>
+            </div>
+            <button class="btn primary" data-act="raise" id="raiseBtn">${v.currentBet ? 'Raise to' : 'Bet'} ${fmt(Math.min(minTo, maxTo))}</button>
+          </div>`
+        : `<button class="btn primary" data-act="allin">All in ${fmt(maxTo)}</button>`}
+      </div>`;
+    } else if (me.folded) {
+      sig = `folded|${v.handNo}`;
+      html = `<span class="hint">You folded · waiting for the next hand</span>`;
+    } else {
+      const actor = v.players.find(p => p.id === v.actorId);
+      sig = `wait|${v.handNo}|${v.actorId}`;
+      html = `<span class="hint">${actor ? actor.name + ' is thinking' : 'Dealing'}</span>`;
+    }
+  } else {
+    sig = `sd|${v.handNo}|${v.isHost}|${me.chips}`;
+    const res = v.result || {};
+    html = `<div class="result">${res.text ? res.text : ''}${res.label ? `<span>${res.label}</span>` : ''}</div>`;
+    html += v.isHost
+      ? `<button class="btn primary" data-act="next">Next hand</button>`
+      : `<span class="hint">Waiting for the host</span>`;
+    if (me.chips <= 0) html += `<button class="btn" data-act="rebuy">Rebuy</button>`;
+  }
+
+  if (controlsEl.dataset.sig !== sig) {
+    controlsEl.dataset.sig = sig;
+    controlsEl.innerHTML = html;
+    wireControls(v);
+  }
+}
+
+function sendAction(a) {
+  Sound.init(); Sound.click();
+  if (isHost()) {
+    const r = engine.act(hostId, a);
+    if (r && r.err) { toast(r.err); unlockControls(); }
+    commit();
+  } else if (hostConn && hostConn.open) {
+    hostConn.send({ t: 'action', a });
+  }
+}
+
+function unlockControls() {
+  controlsEl.querySelectorAll('button').forEach(b => { b.disabled = false; });
+}
+
+function metaAction(a) {
+  Sound.init(); Sound.click();
+  if (isHost()) {
+    if (a === 'deal' || a === 'next') {
+      const r = engine.startHand();
+      if (r && r.err) toast(r.err);
+    } else if (a === 'rebuy') {
+      const r = engine.rebuy(hostId);
+      if (r && r.err) toast(r.err);
+    }
+    commit();
+  } else if (a === 'rebuy' && hostConn && hostConn.open) {
+    hostConn.send({ t: 'rebuy' });
+  }
+}
+
+function lockControls() {
+  controlsEl.querySelectorAll('button').forEach(b => { b.disabled = true; });
+}
+
+function wireControls(v) {
+  controlsEl.querySelectorAll('[data-act]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const a = btn.dataset.act;
+      if (a === 'deal' || a === 'next' || a === 'rebuy') { metaAction(a); return; }
+      if (a === 'allin') { sendAction({ type: 'allin' }); lockControls(); return; }
+      if (a === 'raise') {
+        const sl = $('raiseSlider');
+        sendAction({ type: 'raise', amount: +sl.value });
+        lockControls();
+        return;
+      }
+      sendAction({ type: a });
+      lockControls();
+    });
+  });
+
+  const sl = $('raiseSlider');
+  const out = $('raiseOut');
+  const rb = $('raiseBtn');
+  if (sl && out && rb) {
+    const upd = () => {
+      out.textContent = fmt(+sl.value);
+      rb.textContent = (v.currentBet ? 'Raise to ' : 'Bet ') + fmt(+sl.value);
+    };
+    sl.addEventListener('input', upd);
+    controlsEl.querySelectorAll('[data-q]').forEach(b => {
+      b.addEventListener('click', () => {
+        const pot = v.pot, toCall = v.toCall, max = v.maxRaiseTo;
+        let target;
+        if (b.dataset.q === 'min') target = v.currentBet + v.minRaise;
+        else if (b.dataset.q === 'half') target = Math.round(v.currentBet + (pot + toCall) / 2);
+        else if (b.dataset.q === 'pot') target = v.currentBet + pot + toCall;
+        else target = max;
+        target = Math.max(+sl.min, Math.min(max, target));
+        sl.value = target;
+        upd();
+      });
+    });
+    upd();
+  }
+}
+
+function playDiffs(prev, v) {
+  if (!prev) return;
+  const me = v.players.find(p => p.id === v.you);
+  const pme = prev.players.find(p => p.id === v.you);
+  const newBoard = v.board.length - (prev.board ? prev.board.length : 0);
+  if (newBoard > 0) for (let i = 0; i < newBoard; i++) Sound.deal(i * 0.12);
+  const newHole = (me && me.hole ? me.hole.length : 0) - (pme && pme.hole ? pme.hole.length : 0);
+  if (newHole > 0) Sound.deal(0.05);
+  if (v.actorId && v.actorId === v.you && prev.actorId !== v.you) Sound.turn();
+  if (v.players.some(p => p.winner) && !prev.players.some(p => p.winner)) Sound.win();
+  const prevBets = prev.players.reduce((s, p) => s + (p.bet || 0), 0);
+  const nowBets = v.players.reduce((s, p) => s + (p.bet || 0), 0);
+  if (nowBets > prevBets && newBoard === 0) Sound.chip();
+}
+
+function renderView(v) {
+  if (!v) return;
+  const prev = lastView;
+  lastView = v;
+  $('roomCode').textContent = v.code;
+  renderSeats(v);
+  renderCenter(v);
+  renderControls(v);
+  renderLog(v);
+  renderBanner(v);
+  playDiffs(prev, v);
+}
+
+/* =========================================================
+   Wiring
+   ========================================================= */
+function startCreate() {
+  Sound.init();
+  homeErr('');
+  if (SERVER) createTableServer();
+  else tryCreate();
+}
+function startJoin() {
+  if (SERVER) joinTableServer();
+  else joinTable();
+}
+
+$('nameInput').value = store.get('parlor-name') || '';
+$('createBtn').addEventListener('click', startCreate);
+$('joinBtn').addEventListener('click', startJoin);
+$('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') startJoin(); });
+$('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') startCreate(); });
+$('codeInput').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+
+document.querySelectorAll('[data-card]').forEach(el => {
+  const c = el.dataset.card;
+  el.classList.toggle('red', c[1] === 'h' || c[1] === 'd');
+  el.innerHTML = cardInner(c);
+});
+
+$('copyBtn').addEventListener('click', async () => {
+  if (!lastView) return;
+  try {
+    await navigator.clipboard.writeText(lastView.code);
+    toast('Table code copied');
+  } catch (_) {
+    toast('Code: ' + lastView.code);
+  }
+});
+
+const soundBtn = $('soundBtn');
+function refreshSoundBtn() { soundBtn.classList.toggle('off', Sound.muted); }
+refreshSoundBtn();
+soundBtn.addEventListener('click', () => {
+  Sound.muted = !Sound.muted;
+  store.set('parlor-muted', Sound.muted ? '1' : '0');
+  refreshSoundBtn();
+  if (!Sound.muted) { Sound.init(); Sound.click(); }
+});
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('room')) $('codeInput').value = String(qs.get('room')).toUpperCase().slice(0, 4);
+
+})();
+</script>
+</body>
+</html>
