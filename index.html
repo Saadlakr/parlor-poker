@@ -1224,7 +1224,7 @@ function createTableServer() {
       }
     } else if (m.kind === 'msg') {
       const conn = conns.get(m.from);
-      if (conn) conn.emit('data', m.payload);
+      if (conn) hostOnData(conn, m.payload);
     }
   };
   ws.onerror = () => { if (isHost()) toast('Lost the server connection'); };
@@ -1278,6 +1278,12 @@ let shownPot = 0;
 let potAnim = null;
 function setPot(target) {
   if (target === shownPot) return;
+  if (document.hidden) {
+    cancelAnimationFrame(potAnim);
+    shownPot = target;
+    potValEl.textContent = fmt(target);
+    return;
+  }
   cancelAnimationFrame(potAnim);
   const start = shownPot, t0 = performance.now(), dur = 320;
   const step = (t) => {
