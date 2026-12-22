@@ -1193,6 +1193,12 @@ function serverConn(id) {
   };
 }
 
+function wsUrl() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const id = isHost() ? hostId : guestId;
+  return `${proto}://${location.host}/ws?room=${roomCode}&id=${id}&role=${isHost() ? 'host' : 'guest'}`;
+}
+
 function createTableServer() {
   roomCode = randomCode();
   hostId = uid();
@@ -1201,8 +1207,8 @@ function createTableServer() {
   engine.addPlayer(hostId, nameValue());
   mode = 'host';
   showRoom();
-  const es = new EventSource(`/events?room=${roomCode}&id=${hostId}&role=host`);
-  es.onmessage = (e) => {
+  const ws = new WebSocket(wsUrl());
+  ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.kind === 'join') {
       const conn = serverConn(m.from);
@@ -1221,7 +1227,7 @@ function createTableServer() {
       if (conn) conn.emit('data', m.payload);
     }
   };
-  es.onerror = () => { if (isHost()) toast('Lost the server connection, retrying'); };
+  ws.onerror = () => { if (isHost()) toast('Lost the server connection'); };
   commit();
 }
 
@@ -1234,21 +1240,21 @@ function joinTableServer() {
   guestId = uid();
   hostConn = serverConn('host');
   hostConn.on('data', guestOnData);
-  const es = new EventSource(`/events?room=${roomCode}&id=${guestId}&role=guest`);
-  es.onopen = async () => {
+  const ws = new WebSocket(wsUrl());
+  ws.onopen = async () => {
     try {
       await postJSON('/join', { room: roomCode, id: guestId, name: nameValue() });
     } catch (err) {
       homeErr((err && err.err) || 'No table with that code');
-      es.close();
+      ws.close();
     }
   };
-  es.onmessage = (e) => {
+  ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.kind === 'msg') hostConn.emit('data', m.payload);
     else if (m.kind === 'host-left') { toast('The host left the table'); setTimeout(() => location.reload(), 900); }
   };
-  es.onerror = () => { if (!mode) homeErr('No table with that code, or the server is offline'); };
+  ws.onerror = () => { if (!mode) homeErr('No table with that code, or the server is offline'); };
 }
 
 function nameValue() {

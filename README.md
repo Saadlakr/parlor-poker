@@ -22,9 +22,9 @@ The server is one file with no dependencies, so it can also be deployed to any f
 
 Pick one:
 
-- **Simplest:** share `poker.html` itself (see above), no server at all.
-- **Tunnel:** with the server running, run `npx -y localtunnel --port 3000` and share the printed `https://….loca.lt` link. The visitor page may ask for a password: it is your public IP, shown at `https://loca.lt/mytunnelpassword`.
-- **Deploy:** push this folder to Render/Railway/Fly as a Node app. Start command: `node server.js`.
+- **One-click tunnel (easiest):** double-click `start-online.bat`. It starts the server and a free Cloudflare tunnel, then prints a public `https://….trycloudflare.com` link. Share that link: friends anywhere just open it. Keep both windows open while you play; the link changes each time you start it.
+- **Deploy:** push this folder to Render/Railway/Fly as a Node app. Start command: `node server.js`. You get one permanent address.
+- **No server at all:** share `poker.html` itself and have everyone open it (see above). Works on many networks, but some routers block the direct browser-to-browser connection, which is what the tunnel fixes.
 
 ## The game
 
